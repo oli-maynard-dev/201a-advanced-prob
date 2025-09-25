@@ -30,5 +30,13 @@ plt.xlim(N_min, 500)
 plt.show()
 plt.savefig("posterior_plot.png", dpi=300, bbox_inches="tight")
 
+#I want a more specific answer so I am refining my intervak
 
+N_new_min = N_min
+N_new_max = 120
+N_new_range = np.arange(N_new_min, N_new_max + 1, 1)
+likelihood_new = hypergeom.pmf(r, N_new_range, R, n)
+posterior_new = likelihood_new / np.sum(likelihood_new)
+N_map_new = N_new_range[np.argmax(posterior_new)]
+print(f"Refined estimate of N for the maximum posterior probability: {N_map_new}")
 
