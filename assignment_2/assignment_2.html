@@ -101,7 +101,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p><strong>Question 5</strong></p>
-<div id="78b169f2" class="cell" data-execution_count="1">
+<div id="797773f7" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> hypergeom</span>
@@ -144,7 +144,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>I then refined my N range to get a more accurate estimate for the max N</p>
-<div id="c5fd5ad4" class="cell" data-execution_count="2">
+<div id="db742cc5" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> hypergeom</span>
@@ -159,6 +159,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <pre><code>Refined estimate of N for the maximum posterior probability: 85</code></pre>
 </div>
 </div>
+<p><strong>Question 8</strong></p>
+<div id="d359d9ee" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> poisson, binom</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">400</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> <span class="fl">0.05</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>lam <span class="op">=</span> n<span class="op">*</span>p</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> [<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>]</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> ks:</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  binom_cdf <span class="op">=</span> binom.cdf(k, n, p)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  pois_cdf <span class="op">=</span> poisson.cdf(k, lam)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  abs_difference <span class="op">=</span> <span class="bu">abs</span>(binom_cdf <span class="op">-</span> pois_cdf)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"For k=</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">: P(X&lt;=k) = </span><span class="sc">{</span>binom_cdf<span class="sc">:.6f}</span><span class="ss">, P(Y&lt;=k) = </span><span class="sc">{</span>pois_cdf<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"ABS diff = </span><span class="sc">{</span>abs_difference<span class="sc">:.6e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>For k=10: P(X&lt;=k) = 0.009399, P(Y&lt;=k) = 0.010812
+ABS diff = 1.413120e-03
+For k=20: P(X&lt;=k) = 0.559112, P(Y&lt;=k) = 0.559093
+ABS diff = 1.947823e-05
+For k=30: P(X&lt;=k) = 0.988563, P(Y&lt;=k) = 0.986525
+ABS diff = 2.037683e-03</code></pre>
+</div>
+</div>
+<p>Based on the results, the cumulative densities of the Binomial and Poisson distributions are very close, especially for k=20. This confirms that the Poisson distribution is a good approximation for a Binomial with large n and small p.</p>
 
 </main>
 <!-- /main column -->

@@ -64,3 +64,21 @@ posterior_new = likelihood_new / np.sum(likelihood_new)
 N_map_new = N_new_range[np.argmax(posterior_new)]
 print(f"Refined estimate of N for the maximum posterior probability: {N_map_new}")
 ```
+
+**Question 8**
+```{python}
+from scipy.stats import poisson, binom
+n = 400
+p = 0.05
+lam = n*p
+ks = [10, 20, 30]
+
+for k in ks:
+  binom_cdf = binom.cdf(k, n, p)
+  pois_cdf = poisson.cdf(k, lam)
+  abs_difference = abs(binom_cdf - pois_cdf)
+  print(f"For k={k}: P(X<=k) = {binom_cdf:.6f}, P(Y<=k) = {pois_cdf:.6f}")
+  print(f"ABS diff = {abs_difference:.6e}")
+```
+
+Based on the results, the cumulative densities of the Binomial and Poisson distributions are very close, especially for k=20. This confirms that the Poisson distribution is a good approximation for a Binomial with large n and small p.
