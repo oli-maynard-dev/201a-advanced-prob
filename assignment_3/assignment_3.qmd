@@ -1,0 +1,602 @@
+---
+title: STAT 201A Problem Set 3 
+subtitle: Oliver Maynard
+format:
+  pdf:
+    documentclass: article
+    margin-left: 30mm
+    margin-right: 30mm
+    toc: false
+  html:
+    theme: cosmo
+    css: ../styles.css
+    toc: false
+    code-copy: true
+    code-block-background: true
+execute:
+  freeze: auto
+---
+
+# Question 1
+
+*Suppose $p_1, \ldots, p_k$ be a set of non-negative numbers that sum to one. Suppose $f_1, \ldots, f_k$ are another set of non-negative numbers that sum to one. The KL divergence between these two sets of numbers is given by*
+
+$$D(f||p) := \sum_{i=1}^{k} f_i \log \frac{f_i}{p_i}.$$
+
+*As KL divergence defined in the class, $D(f||p)$ is always nonnegative and $D(f||p) = 0$ if and only if $f_i = p_i$ for each $i = 1, \ldots, k$.*
+
+## Part (a)
+
+*Suppose that a coin toss can give three different results: $H$ (heads), $T$ (tails) and edge (when the coin just stands on its edge). Suppose that a person $A$ assigns probabilities*
+
+$$p_1^A = 0.499, \quad p_2^A = 0.499, \quad p_3^A = 0.002$$
+
+*to the three outcomes, $H$, $T$ and edge, and another person $B$ assigns probabilities*
+
+$$p_1^B = p_2^B = p_3^B = \frac{1}{3}$$
+
+*to the three outcomes, $H$, $T$ and edge. Suppose that an experiment is performed by tossing the coin a bunch of times and this led to the observed proportions*
+
+$$f_1 = \frac{14}{29}, \quad f_2 = \frac{14}{29}, \quad f_3 = \frac{1}{29}$$
+
+*of the three outcomes. Calculate the KL divergences $D(f||p^A)$ and $D(f||p^B)$. Which of $D(f||p^A)$ and $D(f||p^B)$ is smaller and does that seem reasonable?*
+
+\newpage
+## Solution:
+
+$$D(f||p^A) = f_1 \log \frac{f_1}{p_1} + f_2 \log \frac{f_2}{p_2} + f_3 \log \frac{f_3}{p_3}$$
+
+$$= \frac{14}{29} \log \frac{14/29}{0.499} + \frac{14}{29} \log \frac{14/29}{0.499} + \frac{1}{29} \log \frac{1/29}{0.002}$$
+
+$$D(f||p^B) = 2\left(\frac{14}{29} \log \frac{14/29}{1/3}\right) + \frac{1}{29} \log \frac{1/29}{1/3}$$
+
+Using Python: [code attached]
+
+$$D(f||p^A) = 0.066238 \quad \rightarrow \quad \text{Smaller Divergence}$$
+$$D(f||p^B) = 0.274372$$
+
+The fact that person $A$'s assigned probabilities are closer to f (smaller divergence) checks out as person $B$ assigns uniform probabilities. The observed outcomes appear to match the idea that landing on the edge is a rare event.
+
+## Part (b)
+
+*Another notion of discrepancy between two probability distributions that has the same non-negativity and zero-if-and-only-if equality property is the chi-squared divergence defined as*
+
+$$\chi^2(f||p) := \sum_{i=1}^{k} \frac{(f_i - p_i)^2}{p_i}.$$
+
+*Calculate the chi-squared divergences $\chi^2(f||p^A)$ and $\chi^2(f||p^B)$. Which of $\chi^2(f||p^A)$ and $\chi^2(f||p^B)$ is smaller and does that seem reasonable?*
+
+## Solution
+
+Using Python: [code attached]
+
+$$\chi^2(f||p^A) = 0.528622$$
+$$\chi^2(f||p^B) = 0.401402 \quad \rightarrow \quad \text{Smaller chi}^2 \text{ convergence}$$
+
+The chi-squared divergence weights each squared error by $1/p_i$. This heavily penalizes mismatches where the model assigns small probability. Person $A$ assigns $p_{\text{edge}} = 0.002$, but observed $f_{\text{edge}} = 0.0345$. Because of the division by 0.002, the edge term dominates $A$'s $\chi^2$. This makes $B$ look better under $\chi^2$.
+
+This seems reasonable. $\chi^2$ is very sensitive to errors on categories the model says are rare (small $p_i$). If you care about penalizing underestimation of rare outcomes, $\chi^2$ will punish $A$. Choosing a divergence depends on what you want to penalize.
+
+```{python}
+import numpy as np
+
+f = np.array([14/29, 14/29, 1/29], dtype=float)
+pA = np.array([0.499, 0.499, 0.002], dtype=float)
+pB = np.array([1/3, 1/3, 1/3], dtype=float)
+
+def kl_divergence(f, p):
+    return np.sum(f * np.log(f / p))
+
+D_f_pA = kl_divergence(f, pA)
+D_f_pB = kl_divergence(f, pB)
+
+print(f"D(f || p^A) = {D_f_pA:.6f}")
+print(f"D(f || p^B) = {D_f_pB:.6f}")
+print("Smaller divergence:", "A" if D_f_pA < D_f_pB else "B")
+
+def chi_squared_divergence(f, p):
+    return np.sum(((f-p)**2) / p)
+
+Chi_f_pA = chi_squared_divergence(f, pA)
+Chi_f_pB = chi_squared_divergence(f, pB)
+
+print(f"Chi-squared divergence (f || p^A) = {Chi_f_pA:.6f}")
+print(f"Chi-squared divergence (f || p^B) = {Chi_f_pB:.6f}")
+print("Smaller Chi-squared divergence:", "A" if Chi_f_pA < Chi_f_pB else "B")
+
+```
+
+\newpage
+# Question 2
+
+*Suppose $X$ has the Cauchy distribution, whose density is the following: for $x \in \mathbb{R}$,*
+
+$$f_X(x) := \frac{1}{\pi} \frac{1}{1 + x^2}. \tag{3.1}$$
+
+*(a) Show that $1/X$ has the same distribution as $X$.*
+
+*(b) Suppose $X \sim \text{Exp}(\lambda)$. Show that the distribution of $Y := \lceil X \rceil$ (here $\lceil x \rceil$ is the smallest integer that is larger than or equal to $x$) is Geometric. Explicitly express the parameter of the Geometric distribution in terms of $\lambda$.*
+
+## Part (a)
+
+Let $Y = g(X) = 1/X$.
+
+$$f_Y(y) = f_X(g^{-1}(y)) \cdot \left|\frac{\partial}{\partial y} g^{-1}(y)\right|$$
+
+where $g^{-1}(y) = 1/y$ and $x = g^{-1}(y)$.
+
+$$\frac{\partial}{\partial y}(1/y) = -1/y^2 \quad \Rightarrow \quad \left|\frac{\partial}{\partial y}(1/y)\right| = 1/y^2$$
+
+$$f_Y(y) = f_X(1/y) \cdot 1/y^2$$
+
+$$= \frac{1}{\pi(1 + (1/y)^2)} \cdot \frac{1}{y^2} = \frac{1}{\pi \left(\frac{y^2+1}{y^2}\right)} \cdot \frac{1}{y^2} = \frac{1}{\pi(y^2+1)}$$
+
+So $f_Y(y) = f_X(y) = \frac{1}{\pi(1+y^2)}$ $\quad \square$
+
+## Part (b)
+
+
+$X \sim \exp(\lambda)$ means $f_X(x) = \lambda e^{-\lambda x}$ and $F_X(x) = 1 - e^{-\lambda x}$.
+
+$Y := \lceil X \rceil$ where $x \leq \lceil x \rceil$ smallest int $\geq$ to $x$.
+
+$$P(Y = k) = P(k-1 < X \leq k)$$
+$$= F_X(k) - F_X(k-1)$$
+$$= (1 - e^{-\lambda k}) - (1 - e^{-\lambda(k-1)})$$
+$$= e^{-\lambda(k-1)} - e^{-\lambda k}$$
+$$= e^{-\lambda(k-1)}(1 - e^{-\lambda})$$
+
+PMF of a Geom r.v. on $\{1, 2, \ldots\}$:
+
+$$P(Y = k) = (1-p)^{k-1} \cdot p$$
+
+So here $Y = \lceil X \rceil \sim \text{Geom}(p)$ with $\boxed{p = (1 - e^{-\lambda})}$
+
+\newpage
+# Question 3
+
+*Let $X_1, \ldots, X_n$ be i.i.d. Bernoulli$(1/2)$ random variables. Define $S_n = \sum_{i=1}^n X_i$ and $\bar{X}_n = S_n/n$.*
+
+## Part (a)
+
+*For $n = 400$, estimate $\mathbb{P}(0.45 \leq \bar{X}_n \leq 0.55)$ via the Normal approximation. Then give the Chebyshev lower bound and the Hoeffding lower bound on the same probability. Briefly compare.*
+
+**Solution:**
+
+### i) Normal approximation
+
+$S_n \sim \text{Bin}(400, 1/2)$
+
+$$\mathbb{E}[S_n] = np = 200$$
+$$\text{Var}(S_n) = np(1-p) = 100$$
+
+$$\bar{X}_n = \frac{S_n}{400} \quad \text{so} \quad \mathbb{P}(0.45 \leq \bar{X} \leq 0.55) = \mathbb{P}(180 \leq S_n \leq 220)$$
+
+By CLT: $S_n \approx N(200, 100)$
+
+To make standard normal:
+
+$$\mathbb{P}\left(\frac{180-200}{10} \leq Z \leq \frac{220-200}{10}\right)$$
+
+$$= \Phi(2) - \Phi(-2) = 2 \cdot \Phi(2) - 1 \approx \boxed{0.9544}$$
+
+### ii) Using Chebyshev's Lower Bound
+
+$S_n$ has $\mu = 200$, $\sigma = 10$
+
+$$\mathbb{P}(|S_n - 200| \leq 20) = \mathbb{P}(180 \leq S_n \leq 220)$$
+
+$$\mathbb{P}(|S_n - 200| \leq 20) \geq 1 - \frac{100}{20^2} = 1 - 1/4 = \boxed{0.75}$$
+
+$$\boxed{\mathbb{P}(0.45 \leq \bar{X}_n \leq 0.55) \geq 0.75}$$
+
+### iii) Hoeffding's Lower Bound
+
+$$\mu_i = \mathbb{E}[X_i] = 1/2 \quad \mu = \frac{1}{n}\sum_{i=1}^n 1/2 = 0.5 = \mathbb{E}[\bar{X}_n]$$
+
+$$\text{Var}(\bar{X}_n) = \frac{100}{400^2} = \frac{1}{1600} \quad \text{SD}(\bar{X}_n) = 0.025$$
+
+$$\mathbb{P}(|\bar{X}_n - 0.5| \geq 0.05) \leq 2\exp\left(-\frac{2 \cdot 400 \cdot 0.05^2}{(1-0)^2}\right) = 2e^{-2}$$
+
+$$\boxed{\mathbb{P}(|\bar{X}_n - 0.5| < 0.05) \geq 1 - 2e^{-2} \approx 0.7293}$$
+
+**Reflection:** Chebyshev provides the better lower bound (sharper) and only requires mean and variance (distribution free). Hoeffding is good as it doesn't require variance and provides exponentially decreasing tail bounds. Normal gives the most "accurate" estimate but we don't know if $n$ is sufficiently large.
+
+## Part (b)
+
+*For $n = 400$, estimate $\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.10)$ via the Normal approximation. Also give the Chebyshev upper bound and the Hoeffding upper bound. Which method is most informative here?*
+
+**Solution:**
+
+### i) Normal approx
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.10) = \mathbb{P}(\bar{X}_n \leq 0.4 \text{ or } \bar{X}_n \geq 0.6)$$
+
+$$\bar{X}_n \approx N(0.5, 1/1600)$$
+
+$$= \mathbb{P}\left(\frac{\bar{X}_n - 0.5}{0.025} \leq \frac{0.4-0.5}{0.025}\right) + \mathbb{P}\left(\frac{\bar{X}_n - 0.5}{0.025} \geq \frac{0.6-0.5}{0.025}\right)$$
+
+$$= \mathbb{P}(Z \leq -4) + \mathbb{P}(Z \geq 4)$$
+
+$$= 2 \cdot \mathbb{P}(Z \leq -4) = \boxed{2\Phi(-4) \approx 0.00006334}$$
+
+### ii) Chebyshev's Upper
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.10) \leq \frac{1/1600}{(1/10)^2} = \boxed{1/16}$$
+
+### iii) Hoeffding's Upper
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.10) \leq 2 \cdot \exp\left(-\frac{2 \cdot 400 \cdot \frac{1}{100}}{(1-0)^2}\right) = \boxed{2/e^8}$$
+
+**Reflection:** Chebyshev is far weaker here - $\approx 1000 \times$ larger than the normal approx. This is as Chebyshev is distribution free and doesn't exploit the bounded nature of Bernoulli variables or exponential decay in tails. Hoeffding is **most** informative here (only $\approx 10\times$ larger than the approx). It exploits the boundedness of the random variables and provides exponential concentration, more useful for tail probabilities. Normal is an approx but not a rigorous bound.
+
+For large deviations (0.1 is $4\sigma$) then Hoeffding is most informative. Normal is not a guaranteed bound.
+
+## Part (c)
+
+*Find the smallest $n$ such that each method guarantees*
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| < 0.05) \geq 0.95,$$
+
+*for (i) Chebyshev, (ii) Hoeffding, and (iii) the Normal approximation (you may take $z_{0.975} \approx 1.96$).*
+
+**Solution:**
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| < 0.05) \geq 0.95$$
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.05) \leq 1 - 0.95$$
+
+### i) Chebyshev:
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.05) \leq \frac{\sigma^2}{n\varepsilon^2}$$
+
+where $\sigma^2_{X_i}:  1/2 * 1/2 = 1/4$
+
+$$\leq \frac{1/4}{n \cdot (0.05)^2} \leq 0.05$$
+
+$$1/4 \leq n \cdot (5/100)^3$$
+
+$$n \geq \frac{100^3}{4 \cdot 125} = 2000$$
+
+$$\boxed{n \geq 2000}$$
+
+### ii) Hoeffding:
+
+$$\mathbb{P}(|\bar{X}_n - 1/2| \geq 0.05) \leq 0.05$$
+
+$$2\exp\left(-\frac{2n(0.05)^2}{(1-0)^2}\right) \leq 0.05$$
+
+$$\exp(-0.005n) \leq 0.025$$
+
+$$-0.005n \leq \ln(0.025)$$
+
+$$n \geq \frac{737.8}{1} = 738$$
+
+$$\boxed{n \geq 738}$$
+
+### iii) Normal approx
+
+$$\text{Var}(\bar{X}_n) = \frac{1/4}{n}$$
+
+$$\text{SD}(\bar{X}_n) = \frac{1}{2\sqrt{n}}$$
+
+$$\mathbb{P}(|\bar{X}_n - 0.5| < 0.05) \geq 0.95$$
+
+$$\mathbb{P}\left(\left|\frac{\bar{X}_n - 0.5}{1/(2\sqrt{n})}\right| < \frac{0.05}{1/(2\sqrt{n})}\right)$$
+
+$$= \mathbb{P}(|Z| < 0.05 \cdot 2\sqrt{n}) = \mathbb{P}(|Z| < 0.1\sqrt{n}) \geq 0.95$$
+
+$$\mathbb{P}(Z \leq k) = 0.95$$
+
+where $Z \sim N(0,1)$
+
+which is saying $\mathbb{P}(-k < Z \leq k) = 0.95$
+
+$$= \Phi(k) - \Phi(-k)$$
+$$= \Phi(k) - (1 - \Phi(k))$$
+$$2\Phi(k) = 1.95$$
+$$\Phi(k) = 0.975$$
+
+we are told that $k \approx 1.96$ here
+
+$$0.1\sqrt{n} \geq 1.96$$
+
+$$n \geq 384.16 \rightarrow \boxed{n \geq 385}$$
+
+**Chebyshev > Hoeffding > Normal** for min $n$
+
+## Part (d)
+
+*For a fair coin and any $N$, bound*
+
+$$\mathbb{P}(S_N \geq \frac{3}{4}N)$$
+
+*by (i) Hoeffding and (ii) the Normal approximation (you may use or omit the continuity correction). Compare the leading exponential rates; also evaluate both numerically at $N = 400$.*
+
+**Solution:**
+
+### i) Hoeffding
+
+$$\mathbb{P}(S_n \geq \frac{3}{4}N) = \mathbb{P}\left(\frac{S_N }{N}- 0.5 \geq \frac{\frac{3}{4}N}{N} - 0.5\right) = \mathbb{P}\left(\frac{S_N}{N} - 0.5 \geq 0.25\right)$$
+
+$$\leq \exp\left(-2N\frac{1}{16}\right) = \exp(-N/8)$$
+
+at $N = 400$:
+
+$$\mathbb{P}(S_{400} \geq 300) \leq e^{-50}$$
+
+### ii) Normal approximation
+
+$S_N \sim \text{Bin}(N, 1/2)$ by CLT:
+
+$$S_N \approx N(N/2, N/4)$$
+
+Without continuity correction:
+
+$$\mathbb{P}(S_N \geq \frac{3}{4}N) = \mathbb{P}\left(\frac{S_N - N/2}{\sqrt{N/4}} \geq \sqrt{N/4}\right)$$
+
+$$\approx 1 - \Phi\left(\frac{\sqrt{N}}{2}\right)$$
+
+for large $z$:
+
+$$1 - \Phi(z) \approx \frac{1}{\sqrt{2\pi}z}e^{-z^2/2}$$
+
+here $z = \frac{\sqrt{N}}{2}$
+
+$$\approx \frac{1}{(\sqrt{N}/2)\sqrt{2\pi}} \cdot e^{-N/8} = \frac{2}{\sqrt{2\pi N}}e^{-N/8}$$
+
+for $N = 400$: $z = 10$
+
+$$\mathbb{P}(S_{400} \geq 300) \approx 1 - \Phi(10) \approx \frac{2}{\sqrt{800\pi}}e^{-50}$$
+
+The leading exponent rate is $-N/8$ for both methods. But the Normal has this additional polynomial correction factor making it smaller and more accurate.
+
+\newpage
+# Question 4
+
+*A "mystery classifier" $h$ predicts a binary label $Y \in \{0, 1\}$ from features $X$. For any classifier $h$, its (unknown) true test error is*
+
+$$e(h) = \mathbb{P}(h(X) \neq Y).$$
+
+*You are given an i.i.d. test set $\{(X_i, Y_i)\}_{i=1}^m$ from the same distribution and you compute the empirical test error*
+
+$$\hat{e}_m(h) = \frac{1}{m}\sum_{i=1}^m \mathbb{1}\{h(X_i) \neq Y_i\}.$$
+
+*Let $\mathcal{H} = \{h_1, \ldots, h_M\}$ be a finite collection of candidate classifiers (e.g., $M$ classifiers with different hyperparameter settings). You evaluate all of them on the same test set and then select*
+
+$$\hat{h} \in \arg\min_{h \in \mathcal{H}} \hat{e}_m(h).$$
+
+## Part (a)
+
+*(Single classifier bound.) Show that for any fixed $h$ and any $\delta \in (0,1)$, with probability at least $1 - \delta$,*
+
+$$\left|\hat{e}_m(h) - e(h)\right| \leq \sqrt{\frac{\ln(2/\delta)}{2m}}.$$
+
+*(Hint: apply Hoeffding's inequality)*
+
+**Solution:**
+
+With $p \geq 1 - \delta$
+
+Want to show: $\left|\hat{e}_m(h) - e(h)\right| \leq \sqrt{\frac{\ln(2/\delta)}{2m}}$
+
+$$Z_i = \mathbb{1}\{h(X_i) \neq Y_i\} \quad \text{1 if we make an error, 0 else}$$
+
+$$Z_i \sim \text{Bern}(e(h))$$
+
+$Z_i$ is bounded: $Z_i \in [0,1]$
+
+So True error: $e(h) = \mathbb{E}[Z_i]$ so $\mu = e(h)$
+
+$$\hat{e}_m(h) = \frac{1}{m}\sum_{i=1}^m Z_i$$
+
+$$\mathbb{P}(|\hat{e}_m(h) - e(h)| \geq \varepsilon) \leq 2\exp\left(-\frac{2m\varepsilon^2}{(1-0)^2}\right) = 2\exp(-2m\varepsilon^2)$$
+
+we are given: $\mathbb{P}(|\hat{e}_m(h) - e(h)| \leq \varepsilon) \geq 1 - \delta$
+
+so equivalently: $\mathbb{P}(|\hat{e}_m(h) - e(h)| \geq \varepsilon) \leq \delta$
+
+$$\delta = 2\exp(-2m\varepsilon^2)$$
+
+$$\sqrt{\frac{\ln(2/\delta)}{-2m}} = \varepsilon$$
+
+$$\mathbb{P}\left(|\hat{e}_m(h) - e(h)| \geq \sqrt{\frac{\ln(2/\delta)}{2m}}\right) \leq \delta$$
+
+so with probability at least $1-\delta$
+
+$$\boxed{|\hat{e}_m(h) - e(h)| \leq \sqrt{\frac{\ln(2/\delta)}{2m}}} \quad \square$$
+
+## Part (b)
+
+*(Model selection over $M$ classifiers) Show that for any $\delta \in (0,1)$, with probability at least $1 - \delta$, simultaneously for all $h \in \mathcal{H}$,*
+
+$$\left|\hat{e}_m(h) - e(h)\right| \leq \sqrt{\frac{\ln(2M/\delta)}{2m}}.$$
+
+*(Hint: Use a union bound on top of part (a).)*
+
+**Solution:**
+
+In part a) bounded for a single classifier $h$:
+
+We have $M$ classifiers: $\mathcal{H} = \{h_1, \ldots, h_M\}$
+
+method: evaluate all on the same test set, then select $\hat{h} = \arg\min_{h \in \mathcal{H}} \hat{e}_m(h)$
+
+part a) tells us $\forall h_j \in \mathcal{H}$ and $\forall \delta_j \in (0,1)$
+
+$$\mathbb{P}\left(|\hat{e}_m(h_j) - e(h_j)| \geq \sqrt{\frac{\ln(2/\delta_j)}{2m}}\right) \leq \delta_j$$
+
+Choose $\delta_j = \delta/M$ for each classifier
+
+$\forall j \in \{1, \ldots, M\}$:
+
+$$\mathbb{P}\left(|\hat{e}_m(h_j) - e(h_j)| \geq \sqrt{\frac{\ln(2M/\delta)}{2m}}\right) \leq \delta/M$$
+
+Calling this $A_j$:
+
+$$\mathbb{P}(A_j) \leq \delta/M$$
+
+$\bigcup_{j=1}^M A_j$ is the union of all classifiers (at least one classifier satisfies this). By simple bounds of the inclusion-exclusion formula:
+
+$$\mathbb{P}\left(\bigcup_{j=1}^M A_j\right) \leq \sum_{j=1}^M \mathbb{P}(A_j) \leq \sum_{j=1}^M \frac{\delta}{M} = \delta$$
+
+Now using De Morgan's Law:
+
+$$\left(\bigcup_{j=1}^M A_j\right)^c = \left(\bigcap_{j=1}^M A_j^c\right): \quad \mathbb{P}\left(\forall j: |\hat{e}_m(h_j) - e(h_j)| \leq \sqrt{\frac{\ln(2M/\delta)}{2m}}\right) \geq 1 - \delta$$
+
+So we have it:
+
+With $p \geq 1-\delta$, $\forall h \in \mathcal{H}$:
+
+$$\boxed{|\hat{e}_m(h) - e(h)| \leq \sqrt{\frac{\ln(2M/\delta)}{2m}}}$$
+
+\newpage
+# Question 5
+
+*Suppose that $X_1, X_2, \ldots$ form an i.i.d. sequence of random variables with $\mathbb{E}[X_i] = \mu < \infty$ and $\text{Var}[X_i] = \sigma^2 < \infty$. Evaluate*
+
+$$\lim_{n \to \infty} \frac{1}{\binom{n}{2}} \sum_{i,j: 1 \leq i < j \leq n} (X_i - X_j)^2.$$
+
+**Solution:**
+
+$$(X_i - X_j)^2 = X_i^2 - 2X_i X_j + X_j^2$$
+
+$$\sum_{i<j} (X_i - X_j)^2 = \sum_{i<j} X_i^2 - 2\sum_{i<j} X_i X_j + \sum_{i<j} X_j^2$$
+
+$$= \sum_{i<j} X_i^2 + \sum_{i<j} X_j^2 - 2\sum_{i<j} X_i X_j$$
+
+Evaluate by term:
+
+**Term 1:** $\sum_{i<j} X_i^2$
+
+For each $i \in \{1, 2, \ldots, n-1\}$, $j > i$ so $j \in \{i+1, i+2, \ldots, n\}$
+
+$$\sum_{i<j} X_i^2 = \sum_{i=1}^{n-1} \sum_{j=i+1}^n X_i^2 = \sum_{i=1}^{n-1} X_i^2 \sum_{j=i+1}^n 1$$
+
+$(n-i)$ j values
+
+$$= \sum_{i=1}^{n-1} (n-i) X_i^2$$
+
+**Term 2:** $\sum_{i<j} X_j^2$
+
+$$= \sum_{j=2}^n \sum_{i<j} X_j^2 = \sum_{j=2}^n X_j^2 \sum_{i=1}^{j-1} 1$$
+
+$(j-1)$ i values
+
+$$= \sum_{j=2}^n (j-1) X_j^2$$
+
+**Combine:** 
+
+$$\sum_{i<j} X_i^2 + \sum_{i<j} X_j^2 = \sum_{i=1}^{n-1} (n-i) X_i^2 + \sum_{j=2}^n (j-1) X_j^2$$
+
+Can introduce a dummy variable k
+
+$$= \sum_{k=1}^{n-1} (n-k) X_k^2 + \sum_{k=2}^n (k-1) X_k^2$$
+
+When: $k=1$: $(n-1)X_1^2$, $k=n$: $(n-1)X_n^2$ 
+
+terms with $k \in \{2, \ldots, n-1\}$:
+
+$$\sum_{k=2}^{n-1} (n-k) X_k^2 + \sum_{k=2}^{n-1} (k-1) X_k^2 = \sum_{k=2}^{n-1} (n-1) X_k^2$$ 
+
+Sum all the parts to get $k \in \{1, \ldots, n\}$:
+
+$$= (n-1) X_1^2 + \sum_{k=2}^{n-1} (n-1) X_k^2 + (n-1) X_n^2$$
+
+So: $\sum_{i<j} X_i^2 + \sum_{i<j} X_j^2 = (n-1) \sum_{k=1}^n X_k^2$
+
+**Now inspect** $\sum_{i<j} X_i X_j$:
+
+Lemma: $a_1, \ldots, a_n$
+
+$$\left(\sum_{k=1}^n a_k\right)^2 = \sum_{k=1}^n a_k^2 + 2\sum_{i<j} a_i a_j$$
+
+Proof of Lemma:
+
+$$\left(\sum_{k=1}^n a_k\right)^2 = \sum_{k=1}^n a_k \sum_{\ell=1}^n a_\ell = \sum_{k=1}^n \sum_{\ell=1}^n a_k a_\ell = \sum_{k=1}^n a_k^2 + \sum_{\substack{k,\ell=1 \\ k \neq \ell}}^n a_k a_\ell$$
+
+for terms $k \neq \ell$, each unordered pair $\{i,j\}$ with $i \neq j$ appears twice
+
+$$= \sum_{k=1}^n a_k^2 + 2\sum_{i<j} a_i a_j \quad \square$$
+
+Using the lemma:
+
+$$\sum_{i<j} X_i X_j = \frac{1}{2}\left[\left(\sum_{k=1}^n X_k\right)^2 - \sum_{k=1}^n X_k^2\right]$$
+
+Combining each inspection:
+
+$$\sum_{i<j} (X_i - X_j)^2 = (n-1) \sum_{k=1}^n X_k^2 - 2 \cdot \frac{1}{2}\left[\left(\sum_{k=1}^n X_k\right)^2 - \sum_{k=1}^n X_k^2\right]$$
+
+$$= n \sum_{k=1}^n X_k^2 - \left(\sum_{k=1}^n X_k\right)^2$$
+
+$$\frac{1}{\binom{n}{2}} \sum_{i<j} (X_i - X_j)^2 = \frac{2}{n(n-1)}\left[n \sum_{k=1}^n X_k^2 - \left(\sum_{k=1}^n X_k\right)^2\right]$$
+
+$$= \frac{2}{(n-1)} \sum_{k=1}^n X_k^2 - \frac{2}{n(n-1)} \left(\sum_{k=1}^n X_k\right)^2$$
+
+Starting to look like the eq for variance $\Rightarrow$ lets get some sample averages:
+
+$$= \frac{2n}{(n-1)} \cdot \frac{1}{n} \sum_{k=1}^n X_k^2 - \frac{2n}{(n-1)} \left(\frac{1}{n} \sum_{k=1}^n X_k\right)^2$$
+
+From the definition of the random variables $$\mathbb{E}[X_i^2] = \text{Var}[X_i] + (\mathbb{E}[X_i])^2 = \sigma^2 + \mu^2$$
+
+so: $\frac{1}{n} \sum_{k=1}^n X_k^2 \to \mathbb{E}[X_i^2] \approx \sigma^2 + \mu^2$ as $n \to \infty$
+
+$\frac{1}{n} \sum_{k=1}^n X_k \to \mathbb{E}[X_i] \approx \mu$ as $n \to \infty$
+
+Also: $2n/(n-1) = 2/(1 - 1/n) \to 2$ as $n \to \infty$
+
+$$\lim_{n \to \infty} \frac{2n}{(n-1)} \cdot \frac{1}{n} \sum_{k=1}^n X_k^2 \to 2(\sigma^2 + \mu^2)$$
+
+$$\lim_{n \to \infty} \frac{2n}{(n-1)} \left(\frac{1}{n} \sum_{k=1}^n X_k\right)^2 \to 2\mu^2$$
+
+Finally:
+
+$$\boxed{\lim_{n \to \infty} \frac{1}{\binom{n}{2}} \sum_{1 \leq i < j \leq n} (X_i - X_j)^2 \approx 2(\sigma^2 + \mu^2) - 2\mu^2 = 2\sigma^2}$$
+
+\newpage
+# Question 6
+
+*Let $X_1, X_2, X_3, \ldots$ be i.i.d. random variables with mean zero and finite variance $\sigma^2$. Let $S_n = X_1 + \cdots + X_n$. Determine the limits below, with precise justifications.*
+
+*(a) $\lim_{n \to \infty} \Pr(S_n \geq 0.01n)$.*
+
+*(b) $\lim_{n \to \infty} \Pr(S_n \geq 0)$.*
+
+*(c) $\lim_{n \to \infty} \Pr(S_n \geq -0.01n)$.*
+
+**Solution:**
+
+$$\mathbb{E}[X_i] = 0 \quad \text{Var}[X_i] = \sigma^2 < \infty$$
+$$S_n = \sum_{i=1}^n X_i$$
+
+$$\mathbb{E}[S_n] = n\mathbb{E}[X_i] = 0$$
+$$\text{Var}[S_n] = n\text{Var}[X_i] = n\sigma^2 \quad \text{SD}[S_n] = \sigma\sqrt{n}$$
+
+## Part (a)
+
+$$\lim_{n \to \infty} \mathbb{P}(S_n \geq 0.01n)$$
+
+$$\mathbb{P}(S_n \geq 0.01n) = \mathbb{P}\left(\frac{S_n}{\sigma\sqrt{n}} \geq \frac{0.01n}{\sigma\sqrt{n}}\right)$$
+
+as $n \to \infty$ RHS of inequality $\to \infty$
+
+$$\frac{S_n}{\sigma\sqrt{n}} \xrightarrow{d} Z \sim N(0,1)$$
+
+for $\mathbb{P}(Z \geq c) \to 0$ when $c \to \infty$
+
+So $\boxed{\lim_{n \to \infty} \mathbb{P}(S_n \geq 0.01n) = 0}$
+
+## Part (b)
+
+$$\mathbb{P}(S_n \geq 0) = \mathbb{P}\left(\frac{S_n}{\sigma\sqrt{n}} \geq 0\right)$$
+
+$$\frac{S_n}{\sigma\sqrt{n}} \xrightarrow{d} Z \sim N(0,1)$$
+
+So $\boxed{\lim_{n \to \infty} \mathbb{P}\left(\frac{S_n}{\sigma\sqrt{n}} \geq 0\right) = \mathbb{P}(Z \geq 0) = 1/2}$
+
+## Part (c)
+
+$$\mathbb{P}(S_n \geq -0.01n) = 1 - \mathbb{P}(S_n < -0.01n)$$
+
+$$\mathbb{P}(S_n < -0.01n) \to 0 \quad \text{by part a (inequality reversed)} \quad n \to \infty$$
+
+$$\boxed{\lim_{n \to \infty} \mathbb{P}(S_n \geq -0.01n) = 1}$$
